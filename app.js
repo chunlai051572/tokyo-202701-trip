@@ -1476,7 +1476,8 @@ function bindEvents() {
   els.regionChips.addEventListener('click', (e) => {
     const btn = e.target.closest('.chip');
     if (!btn) return;
-    state.region = btn.dataset.region;
+    const picked = btn.dataset.region;
+    state.region = state.region === picked ? '全部' : picked;
     state.building = null;
     renderFilterChips();
     renderPlacesList();
@@ -1490,7 +1491,8 @@ function bindEvents() {
   els.categoryChips.addEventListener('click', (e) => {
     const btn = e.target.closest('.chip');
     if (!btn) return;
-    state.category = btn.dataset.category;
+    const picked = btn.dataset.category;
+    state.category = state.category === picked ? '全部' : picked;
     renderFilterChips();
     renderPlacesList();
   });
