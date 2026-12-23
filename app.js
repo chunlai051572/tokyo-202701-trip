@@ -36,7 +36,10 @@ const REGION_ORDER = [
   '川崎',
   '輕井澤',
   '長野・戶隱・地獄谷',
+  '妙高',
+  '白馬',
   '草津溫泉',
+  '其他地區',
 ];
 
 // Macro-region camera centers for panning & GPS nearest-region classification
@@ -52,8 +55,11 @@ const REGION_CAMERA = {
   '中野': { center: { lat: 35.7074, lng: 139.6659 }, zoom: 16 },
   '川崎': { center: { lat: 35.5250, lng: 139.7010 }, zoom: 14 },
   '輕井澤': { center: { lat: 36.3480, lng: 138.6340 }, zoom: 13 },
-  '長野・戶隱・地獄谷': { center: { lat: 36.6800, lng: 138.2200 }, zoom: 11 },
+  '長野・戶隱・地獄谷': { center: { lat: 36.6650, lng: 138.2250 }, zoom: 11 },
+  '妙高': { center: { lat: 36.8730, lng: 138.1850 }, zoom: 12 },
+  '白馬': { center: { lat: 36.6982, lng: 137.8619 }, zoom: 12 },
   '草津溫泉': { center: { lat: 36.6228, lng: 138.5960 }, zoom: 15 },
+  '其他地區': { center: { lat: 36.2048, lng: 138.2529 }, zoom: 7 },
 };
 
 const BASE_PLACES = (window.TOKYO_TRIP_DATA && window.TOKYO_TRIP_DATA.places) || [];
@@ -580,7 +586,7 @@ function nearestRegionByCoords(lat, lng) {
   let bestRegion = null;
   let bestDist = Infinity;
   for (const reg of REGION_ORDER) {
-    if (reg === '全部') continue;
+    if (reg === '全部' || reg === '其他地區') continue;
     const c = REGION_CAMERA[reg]?.center;
     if (!c) continue;
     const dLat = lat - c.lat;
@@ -606,10 +612,13 @@ function classifyRegionSmart(name, address, lat, lng) {
   if (/中野|nakano/.test(hay)) return '中野';
   if (/川崎|kawasaki/.test(hay)) return '川崎';
   if (/軽井沢|輕井澤|karuizawa/.test(hay)) return '輕井澤';
+  // Check 妙高 and 白馬 BEFORE 長野 (because 白馬 addresses include 長野県 / Nagano!)
+  if (/妙高|myoko|いもり池|imori|赤倉|akakura|池の平|ikenotaira|杉ノ原|suginohara|苗名滝|naena/.test(hay)) return '妙高';
+  if (/白馬|白马|hakuba|八方尾根|happo|岩岳|iwatake|栂池|tsugaike|五竜|goryu|北安曇|kitaazumi/.test(hay)) return '白馬';
   if (/長野|长野|nagano|戸隠|戶隱|togakushi|善光寺|zenkoji|地獄谷|jigokudani/.test(hay)) return '長野・戶隱・地獄谷';
   if (/草津|kusatsu|湯畑|yubatake/.test(hay)) return '草津溫泉';
 
-  return nearestRegionByCoords(lat, lng) || '銀座・有樂町・東京站';
+  return nearestRegionByCoords(lat, lng) || '其他地區';
 }
 
 function classifyCategorySmart(name, primaryType, types = []) {
