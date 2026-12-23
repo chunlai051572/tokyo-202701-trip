@@ -258,11 +258,36 @@ body {
 .filters-sticky {
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  padding: 12px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 8px;
   flex-shrink: 0;
+}
+
+.filters-collapsible {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+  max-height: 260px;
+  opacity: 1;
+  transition: max-height 0.22s ease, opacity 0.18s ease, margin 0.2s ease;
+}
+
+.filters-sticky.is-collapsed {
+  padding: 7px 12px;
+  gap: 0;
+}
+
+.filters-sticky.is-collapsed .filters-collapsible {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mobile-only-btn {
+  display: none;
 }
 
 .search-row {
@@ -1539,11 +1564,26 @@ body {
   display: none;
 }
 
-/* Responsive Mobile Layout */
+/* Responsive Mobile Layout — Native Page Scroll for iPhone Safari! */
 @media (max-width: 900px) {
+  html,
+  body {
+    height: auto;
+    min-height: 100%;
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body.mobile-map-active {
+    height: 100dvh;
+    overflow: hidden;
+  }
+
   .app-header {
     height: auto;
-    padding: 10px 12px;
+    min-height: 0;
+    padding: 8px 12px;
     flex-wrap: wrap;
     gap: 8px;
   }
@@ -1574,6 +1614,9 @@ body {
     grid-template-columns: 1fr 1fr;
     background: var(--surface);
     border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    z-index: 30;
   }
 
   .mobile-tab {
@@ -1593,33 +1636,84 @@ body {
     background: #eff6ff;
   }
 
+  .mobile-only-btn {
+    display: inline-block;
+  }
+
   .app-main {
+    display: block;
+    flex: none;
+    height: auto;
+    overflow: visible;
+  }
+
+  body.mobile-map-active .app-main {
     display: flex;
     flex-direction: column;
     flex: 1 1 auto;
     min-height: 0;
-    height: auto;
+    overflow: hidden;
   }
 
   .panel-list,
   .panel-map {
     display: none;
-    flex: 1 1 auto;
-    min-height: 0;
-    height: 100%;
     border-right: none;
   }
 
-  .panel-list.active-mobile,
-  .panel-map.active-mobile {
-    display: flex;
+  .panel-list.active-mobile {
+    display: block;
+    height: auto;
+    overflow: visible;
   }
 
+  .panel-list.active-mobile .filters-sticky {
+    position: sticky;
+    top: 40px;
+    z-index: 25;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  }
+
+  .panel-list.active-mobile .places-container {
+    overflow: visible;
+    height: auto;
+    padding: 10px 12px calc(110px + env(safe-area-inset-bottom));
+  }
+
+  .panel-map.active-mobile {
+    display: flex;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+  }
+
+  /* Bulletproof iOS Safari modal: full native touch-scroll overlay, never clips top or bottom */
   .modal {
-    padding: calc(8px + env(safe-area-inset-top)) 8px calc(8px + env(safe-area-inset-bottom));
+    height: auto;
+    align-items: flex-start;
+    justify-content: center;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: calc(12px + env(safe-area-inset-top)) 10px calc(80px + env(safe-area-inset-bottom));
   }
 
   .modal-dialog {
-    max-height: 100%;
+    max-height: none;
+    overflow: visible;
+    margin: 0 auto;
+  }
+
+  .modal-header {
+    border-radius: 14px 14px 0 0;
+  }
+
+  .modal-body {
+    overflow: visible;
+    flex: none;
+  }
+
+  .modal-footer {
+    border-radius: 0 0 14px 14px;
+    padding: 12px 16px;
   }
 }

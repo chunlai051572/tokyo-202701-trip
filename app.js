@@ -98,6 +98,8 @@ const els = {
   categoryChips: document.getElementById('category-chips'),
   filteredSummary: document.getElementById('filtered-summary'),
   activeBuildingPill: document.getElementById('active-building-pill'),
+  filtersSticky: document.getElementById('filters-sticky'),
+  btnToggleFilters: document.getElementById('btn-toggle-filters'),
   placesContainer: document.getElementById('places-container'),
   btnResetFilters: document.getElementById('btn-reset-filters'),
   btnTaxCalc: document.getElementById('btn-tax-calc'),
@@ -1468,6 +1470,25 @@ function switchMobileView(view) {
   });
   els.panelList.classList.toggle('active-mobile', view === 'list');
   els.panelMap.classList.toggle('active-mobile', view === 'map');
+  document.body.classList.toggle('mobile-map-active', view === 'map');
+  if (view === 'list') {
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+}
+
+let filtersCollapsed = false;
+let lastWindowScrollY = 0;
+let userManualExpandLockUntil = 0;
+
+function setFiltersCollapsed(collapsed) {
+  if (filtersCollapsed === collapsed) return;
+  filtersCollapsed = collapsed;
+  if (els.filtersSticky) {
+    els.filtersSticky.classList.toggle('is-collapsed', collapsed);
+  }
+  if (els.btnToggleFilters) {
+    els.btnToggleFilters.textContent = collapsed ? '▾ 展開篩選' : '▴ 收起篩選';
+  }
 }
 
 // ---------- Event Bindings ----------
@@ -1780,6 +1801,35 @@ function bindEvents() {
   document.querySelectorAll('.mobile-tab').forEach((tab) => {
     tab.addEventListener('click', () => switchMobileView(tab.dataset.view));
   });
+
+  // Mobile manual toggle + auto-hide filters when scrolling down the list
+  if (els.btnToggleFilters) {
+    els.btnToggleFilters.addEventListener('click', () => {
+      const next = !filtersCollapsed;
+      if (!next) {
+        userManualExpandLockUntil = Date.now() + 900;
+      }
+      setFiltersCollapsed(next);
+    });
+  }
+
+  window.addEventListener('scroll', () => {
+    if (window.innerWidth > 900) return;
+    if (document.body.classList.contains('mobile-map-active')) return;
+    if (Date.now() < userManualExpandLockUntil) return;
+
+    const y = window.scrollY || window.pageYOffset || 0;
+    const delta = y - lastWindowScrollY;
+
+    if (y <= 24) {
+      setFiltersCollapsed(false);
+    } else if (delta > 16 && y > 80) {
+      setFiltersCollapsed(true);
+    } else if (delta < -32) {
+      setFiltersCollapsed(false);
+    }
+    lastWindowScrollY = y;
+  }, { passive: true });
 }
 
 // ---------- Boot ----------

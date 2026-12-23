@@ -10,7 +10,7 @@
   <title>東京202701</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗼</text></svg>" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=20261223c" />
 </head>
 <body>
   <!-- Top Header -->
@@ -48,42 +48,45 @@
   <main class="app-main">
     <!-- Left Panel: Filters + Place Cards -->
     <section id="panel-list" class="panel-list active-mobile">
-      <div class="filters-sticky">
-        <div class="search-row">
-          <input
-            type="search"
-            id="search-input"
-            class="search-input"
-            placeholder="🔍 搜尋地點、商場（例：銀座三越、GINZA SIX）、品牌或備註..."
-            autocomplete="off"
-          />
-          <select id="status-filter" class="select-input" aria-label="狀態篩選">
-            <option value="unvisited">⏳ 只看未去（防重複）</option>
-            <option value="all" selected>📋 顯示全部</option>
-            <option value="visited">✅ 只看已去</option>
-            <option value="alerts">⚠️ 需留意／停業／冬季</option>
-            <option value="custom">🆕 我新增嘅地點</option>
-            <option value="removed">🗑️ 已移除項目（可還原）</option>
-          </select>
-        </div>
+      <div id="filters-sticky" class="filters-sticky">
+        <div id="filters-collapsible" class="filters-collapsible">
+          <div class="search-row">
+            <input
+              type="search"
+              id="search-input"
+              class="search-input"
+              placeholder="🔍 搜尋地點、商場（例：銀座三越、GINZA SIX）、品牌或備註..."
+              autocomplete="off"
+            />
+            <select id="status-filter" class="select-input" aria-label="狀態篩選">
+              <option value="unvisited">⏳ 只看未去（防重複）</option>
+              <option value="all" selected>📋 顯示全部</option>
+              <option value="visited">✅ 只看已去</option>
+              <option value="alerts">⚠️ 需留意／停業／冬季</option>
+              <option value="custom">🆕 我新增嘅地點</option>
+              <option value="removed">🗑️ 已移除項目（可還原）</option>
+            </select>
+          </div>
 
-        <!-- Region Pills -->
-        <div class="filter-group">
-          <div class="filter-label">區域</div>
-          <div id="region-chips" class="chips-scroll"></div>
-        </div>
+          <!-- Region Pills -->
+          <div class="filter-group">
+            <div class="filter-label">區域</div>
+            <div id="region-chips" class="chips-scroll"></div>
+          </div>
 
-        <!-- Category Pills -->
-        <div class="filter-group">
-          <div class="filter-label">類別</div>
-          <div id="category-chips" class="chips-scroll"></div>
+          <!-- Category Pills -->
+          <div class="filter-group">
+            <div class="filter-label">類別</div>
+            <div id="category-chips" class="chips-scroll"></div>
+          </div>
         </div>
 
         <div class="list-meta-bar">
           <span id="filtered-summary">顯示 123 個地點</span>
           <div class="meta-actions">
             <span id="active-building-pill" class="active-building-pill hidden"></span>
-            <button id="btn-reset-filters" class="btn-link">重設篩選</button>
+            <button id="btn-toggle-filters" class="btn-link mobile-only-btn" type="button">▴ 收起篩選</button>
+            <button id="btn-reset-filters" class="btn-link" type="button">重設篩選</button>
           </div>
         </div>
       </div>
@@ -459,7 +462,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./places-data.js"></script>
-  <script type="module" src="./app.js"></script>
+  <script src="./places-data.js?v=20261223c"></script>
+  <script type="module" src="./app.js?v=20261223c"></script>
 </body>
 </html>
