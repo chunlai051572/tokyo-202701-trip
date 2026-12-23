@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="東京202701" />
+  <title>東京202701</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗼</text></svg>" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Header -->
+  <header class="app-header">
+    <div class="header-left">
+      <div class="brand">
+        <span class="brand-icon">🗼</span>
+        <div>
+          <h1>東京202701</h1>
+          <p class="subtitle">全 123 個地點已查核分店・打卡防重複・退稅計算</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button id="btn-tax-calc" class="btn btn-gold" title="即時計算日本退稅金額、手續費與港幣折算">
+        💴 退稅計算機
+      </button>
+      <button id="btn-add-place" class="btn btn-accent" title="貼上 Google Maps 連結或搜尋店名一鍵新增地點">
+        ➕ 新增地點
+      </button>
+      <button id="btn-api-key" class="btn btn-primary" title="設定 Google Maps API Key / Demo Key">
+        🔑 啟用互動地圖
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile View Switcher -->
+  <div class="mobile-tabs">
+    <button class="mobile-tab active" data-view="list">📋 清單打卡 (<span id="mobile-count">122</span>)</button>
+    <button class="mobile-tab" data-view="map">🗺️ Google 地圖</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="app-main">
+    <!-- Left Panel: Filters + Place Cards -->
+    <section id="panel-list" class="panel-list active-mobile">
+      <div class="filters-sticky">
+        <div class="search-row">
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="🔍 搜尋地點、商場（例：銀座三越、GINZA SIX）、品牌或備註..."
+            autocomplete="off"
+          />
+          <select id="status-filter" class="select-input" aria-label="狀態篩選">
+            <option value="unvisited">⏳ 只看未去（防重複）</option>
+            <option value="all" selected>📋 顯示全部</option>
+            <option value="visited">✅ 只看已去</option>
+            <option value="alerts">⚠️ 需留意／停業／冬季</option>
+            <option value="custom">🆕 我新增嘅地點</option>
+            <option value="removed">🗑️ 已移除項目（可還原）</option>
+          </select>
+        </div>
+
+        <!-- Region Pills -->
+        <div class="filter-group">
+          <div class="filter-label">區域</div>
+          <div id="region-chips" class="chips-scroll"></div>
+        </div>
+
+        <!-- Category Pills -->
+        <div class="filter-group">
+          <div class="filter-label">類別</div>
+          <div id="category-chips" class="chips-scroll"></div>
+        </div>
+
+        <div class="list-meta-bar">
+          <span id="filtered-summary">顯示 123 個地點</span>
+          <div class="meta-actions">
+            <span id="active-building-pill" class="active-building-pill hidden"></span>
+            <button id="btn-reset-filters" class="btn-link">重設篩選</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cards Container -->
+      <div id="places-container" class="places-container"></div>
+    </section>
+
+    <!-- Right Panel: Live Google Maps Platform View -->
+    <section id="panel-map" class="panel-map">
+      <div class="map-toolbar">
+        <div class="map-toolbar-left">
+          <button id="btn-resolve-filtered" class="btn btn-accent" disabled>
+            📍 定位目前篩選地點 (<span id="resolve-count">0</span>)
+          </button>
+          <button id="btn-toggle-transit" class="btn btn-ghost" disabled title="顯示／隱藏東京鐵路與地鐵路線圖層">
+            🚇 鐵路路線
+          </button>
+          <button id="btn-fit-bounds" class="btn btn-ghost" disabled title="縮放至全部已定位地點">
+            🎯 總覽
+          </button>
+        </div>
+        <div id="map-status" class="map-status">請先點擊右上角「🔑 啟用互動地圖」輸入免費 Maps Demo Key</div>
+      </div>
+
+      <!-- Map Container (Explicit Height Required - CF2) -->
+      <div class="map-stage">
+        <div id="map"></div>
+
+        <!-- Overlay shown before API key is provided -->
+        <div id="map-placeholder" class="map-placeholder">
+          <div class="placeholder-card">
+            <div class="placeholder-emoji">🗺️</div>
+            <h2>即時 Google Maps 互動地圖</h2>
+            <p>
+              左側清單<strong>免設定即可直接打卡、增減地點同點商場標籤（如 🏢 銀座三越）一鍵篩選同棟專櫃</strong>！<br />
+              如果想喺右側地圖即時睇晒彩色圖釘（去完變灰 ✅）同東京鐵路路線，請輸入免費嘅
+              <strong>Google Maps Demo Key</strong>。
+            </p>
+            <div class="placeholder-steps">
+              <ol>
+                <li>打開 <a href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener">Google Maps Demo Key 頁面</a> 並登入 Google 帳號</li>
+                <li>同意條款後點擊產生／顯示 Demo Key 並複製</li>
+                <li>點擊下方按鈕貼上 Key，即刻載入互動地圖！</li>
+              </ol>
+            </div>
+            <button id="btn-open-key-modal-2" class="btn btn-primary btn-lg">
+              🔑 貼上 Maps Demo Key 啟用地圖
+            </button>
+            <p class="placeholder-footnote">
+              🔒 Key 只會儲存在你的本機瀏覽器內（不會上傳至任何伺服器）。<br />
+              所有地點座標均透過 Google Maps Platform Places API (New) 即時定位，符合服務條款。
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Map Legend -->
+      <div class="map-legend">
+        <span><i class="dot" style="background:#ef4444"></i>🍜 美食</span>
+        <span><i class="dot" style="background:#a855f7"></i>💎 珠寶名牌</span>
+        <span><i class="dot" style="background:#3b82f6"></i>🛍️ 服飾百貨</span>
+        <span><i class="dot" style="background:#f59e0b"></i>🎮 動漫相機</span>
+        <span><i class="dot" style="background:#10b981"></i>⛩️ 景點神社</span>
+        <span><i class="dot" style="background:#06b6d4"></i>🏨 住宿交通</span>
+        <span><i class="dot" style="background:#64748b"></i>✅ 已去</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- Modal 1: API Key Modal -->
+  <div id="key-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="key-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <h3 id="key-modal-title">🔑 設定 Google Maps Platform API Key</h3>
+        <button class="icon-btn modal-close" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          推薦使用免費 <strong>Maps Demo Key</strong>（無需綁定信用卡，每日重設額度，適合個人原型測試）：
+          <a href="https://mapsplatform.google.com/maps-demo-key?utm_campaign=gmp_git_agentskills_v1" target="_blank" rel="noopener">
+            前往取得 Maps Demo Key ↗
+          </a>
+        </p>
+        <p class="modal-desc small">
+          如果使用自己嘅 Google Cloud API Key，請確認已啟用 <strong>Maps JavaScript API</strong> 及 <strong>Places API (New)</strong>，並限制 HTTP Referrer。
+        </p>
+        <label class="field-label" for="api-key-input">Google Maps API Key / Demo Key</label>
+        <input
+          type="password"
+          id="api-key-input"
+          class="text-input"
+          placeholder="貼上 AIzaSy... 開頭嘅金鑰"
+          autocomplete="off"
+        />
+        <label class="checkbox-row">
+          <input type="checkbox" id="remember-key-checkbox" checked />
+          <span>記住在此裝置瀏覽器（僅存於本機 localStorage，隨時可清除）</span>
+        </label>
+        <div id="key-error" class="error-banner hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-clear-key" class="btn btn-danger-ghost">清除金鑰</button>
+        <div class="modal-footer-right">
+          <button class="btn btn-ghost modal-close">取消</button>
+          <button id="btn-save-key" class="btn btn-primary">載入 Google 地圖</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 2: Smart Add Place Modal (Paste Google Maps Link OR Search Name) -->
+  <div id="add-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="add-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="add-modal-title">➕ 新增行程地點</h3>
+        <button class="icon-btn modal-close" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="places-search-box">
+          <label class="field-label" for="add-smart-input">
+            🔗 貼上 Google Maps 分享連結 或 直接打店名（貼上即自動識別區域與分類！）
+          </label>
+          <div class="inline-row">
+            <input
+              type="text"
+              id="add-smart-input"
+              class="text-input"
+              placeholder="貼上 https://maps.app.goo.gl/... 、Google Maps 網址，或打店名（如：敘敘苑 銀座）"
+              autocomplete="off"
+            />
+            <button id="btn-smart-resolve" type="button" class="btn btn-primary">🔍 識別</button>
+          </div>
+          <div id="add-smart-status" class="smart-status hidden"></div>
+          <div id="add-places-results" class="search-results"></div>
+        </div>
+
+        <label class="field-label" for="add-name">地點名稱 *</label>
+        <input type="text" id="add-name" class="text-input" placeholder="貼上連結後會自動填入，亦可手動修改" />
+
+        <div class="two-col">
+          <div>
+            <label class="field-label" for="add-region">所屬區域 *</label>
+            <select id="add-region" class="text-input"></select>
+          </div>
+          <div>
+            <label class="field-label" for="add-category">類別 *</label>
+            <select id="add-category" class="text-input"></select>
+          </div>
+        </div>
+
+        <label class="field-label" for="add-building">商場／大樓（自動識別，方便同棟一鍵篩選）</label>
+        <input type="text" id="add-building" class="text-input" placeholder="例：銀座三越、GINZA SIX、大丸東京（如適用會自動填入）" />
+
+        <label class="field-label" for="add-url">Google Maps 導航連結（貼連結後自動帶入）</label>
+        <input type="url" id="add-url" class="text-input" placeholder="https://maps.app.goo.gl/... 或 Google Maps 網址" />
+
+        <label class="field-label" for="add-tip">備註（選填）</label>
+        <input type="text" id="add-tip" class="text-input" placeholder="例：要提前訂位、必試抹茶甜品" />
+
+        <div id="add-error" class="error-banner hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <span></span>
+        <div class="modal-footer-right">
+          <button class="btn btn-ghost modal-close">取消</button>
+          <button id="btn-confirm-add" class="btn btn-accent">➕ 加入清單</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 4: Japan Tax-Free / Refund Calculator -->
+  <div id="tax-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="tax-modal-title">
+    <div class="modal-backdrop"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="tax-modal-title">💴 日本退稅即時計算機</h3>
+        <button class="icon-btn modal-close" aria-label="關閉">✕</button>
+      </div>
+      <div class="modal-body tax-body">
+        <!-- Live FX Rate Banner -->
+        <div class="fx-bar">
+          <div class="fx-info">
+            <span id="fx-status-dot" class="fx-dot loading"></span>
+            <span id="fx-status-text">⏳ 正在獲取即時日圓匯率...</span>
+          </div>
+          <div class="fx-controls">
+            <button type="button" id="btn-refresh-fx" class="chip-mini" title="立即重新獲取最新匯率">🔄 刷新匯率</button>
+          </div>
+        </div>
+
+        <!-- Payment Method: Cash vs HSBC Red Card -->
+        <div class="pay-method-row">
+          <span class="field-label" style="margin:0;">💳 付款方式（俾錢嗰陣）：</span>
+          <div id="tax-pay-method-group" class="coupon-chips">
+            <button type="button" class="chip-mini active" data-paymethod="cash">💵 日圓現金（0% 卡費）</button>
+            <button type="button" class="chip-mini" data-paymethod="hsbc_red">💳 HSBC Red 卡（+1.95% 外幣費・回贈 0.4%）</button>
+          </div>
+        </div>
+
+        <!-- Amount + Price Type + Tax Rate -->
+        <div class="tax-input-grid">
+          <div class="tax-amount-col">
+            <label class="field-label" for="tax-amount">標價金額（日圓 ¥）</label>
+            <input
+              type="number"
+              id="tax-amount"
+              class="text-input tax-amount-input"
+              inputmode="numeric"
+              min="0"
+              step="100"
+              placeholder="例如：110000"
+              value="55000"
+            />
+          </div>
+          <div>
+            <label class="field-label" for="tax-price-type">標價類型</label>
+            <select id="tax-price-type" class="text-input">
+              <option value="inclusive" selected>含稅價（税込）</option>
+              <option value="exclusive">未稅價（税抜）</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="tax-rate">消費稅率</label>
+            <select id="tax-rate" class="text-input">
+              <option value="10" selected>10%（一般商品）</option>
+              <option value="8">8%（外帶食品）</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Step 1: Select Tax Refund Company / Store (Zero manual typing!) -->
+        <div>
+          <label class="field-label" for="tax-company-select">1️⃣ 揀選退稅公司／商場（自動套用手續費，唔使自己打）</label>
+          <select id="tax-company-select" class="text-input tax-company-select">
+            <optgroup label="免手續費（店家吸收）">
+              <option value="zero" selected>🏪 J-TaxRefund 0%（唐吉訶德 / BicCamera / 藥妝 / 路面直營店）</option>
+            </optgroup>
+            <optgroup label="四大主流退稅公司（東京最常遇見）">
+              <option value="gb_dept">🔵 Global Blue 百貨 — 2.3% 未稅價（大丸東京 / 銀座三越 / 伊勢丹 / GINZA SIX / Parco / Marui / Lumine）</option>
+              <option value="gb_155">🔵 Global Blue 低費百貨 — 1.55% 未稅價（高島屋等）</option>
+              <option value="gb_yodobashi">🔵 Global Blue 電器 — 2.1% 未稅價（友都八喜 Yodobashi / 愛電王參考）</option>
+              <option value="jtax_matsuya">🏢 J-TaxRefund 松屋銀座 — 2.15% 含稅價（松屋銀座等）</option>
+              <option value="jtax_10">🏢 J-TaxRefund 優惠百貨 — 1.0% 未稅價（池袋東武等）</option>
+              <option value="pie_vat_low">🏬 PIE VAT（低費商場）— 1.5% 未稅價</option>
+              <option value="pie_vat">🏬 PIE VAT（Outlet / mont-bell）— 2.5% 未稅價（三井 / 東急 Plaza / mont-bell）</option>
+              <option value="pie_vat_high">🏬 PIE VAT（高費商場）— 3.0% 未稅價</option>
+              <option value="smart_detax">🛒 JPrefund / Smart Detax — 1.3% + ¥320（3COINS / 雜貨 / 樂天免稅）</option>
+              <option value="taxrefund_japan">📷 TAXREFUND JAPAN — 參考 2.0% 未稅價（Map Camera 退稅系統，以現場 QR 單為準）</option>
+            </optgroup>
+            <optgroup label="其他日本退稅平台（中小型／獨立店／跨國）">
+              <option value="smaregi">🏷️ Smaregi Tax Refund — 1.98% 未稅價（獨立選物店／中小店）</option>
+              <option value="gtf_planet">🌐 Global Tax Free (Planet) — 2.2% 未稅價</option>
+              <option value="taxfreeonline">🌐 TaxFreeOnline.jp — 2.0% 未稅價</option>
+              <option value="other_small">🌐 Ocean / Tourega / JapanRefund / InTaxFree — 2.5% 未稅價</option>
+              <option value="buddha_cash">✈️ 機場「佛系現金退稅」（唔綁卡直接禁區機台領現，估計 3.5%）</option>
+              <option value="pct20">💳 退稅額抽成制 — 扣應退稅額 20%（通用換算）</option>
+            </optgroup>
+          </select>
+        </div>
+
+        <!-- Step 2: Select Refund Payout Method (HSBC Red vs Airport Cash) -->
+        <div>
+          <label class="field-label">2️⃣ 揀選退稅收款方式（機場現金會自動加計處理費）</label>
+          <div id="tax-payout-group" class="payout-chips">
+            <button type="button" class="payout-btn active" data-payout="card_jpy">
+              💳 退落 HSBC Red 卡（日圓）<small>退稅公司 +0% 額外費</small>
+            </button>
+            <button type="button" class="payout-btn" data-payout="airport_cash_pct">
+              💵 機場現金退稅<small>+1.1% 現金附加費</small>
+            </button>
+            <button type="button" class="payout-btn" data-payout="airport_cash_500">
+              💵 機場現金（定額）<small>+¥500 現金手續費</small>
+            </button>
+            <button type="button" class="payout-btn" data-payout="card_fx_spread">
+              🌐 退港幣／DCC 匯差<small>+3% 匯率損耗估算</small>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 3: Optional Store Coupon -->
+        <div class="coupon-row">
+          <span class="field-label" style="margin:0;">3️⃣ 商場額外折扣：</span>
+          <div id="tax-coupon-group" class="coupon-chips">
+            <button type="button" class="chip-mini active" data-coupon="0">無折扣</button>
+            <button type="button" class="chip-mini" data-coupon="5">🏷️ 5% 百貨遊客卡</button>
+            <button type="button" class="chip-mini" data-coupon="7">🏷️ 7% BicCamera/電器券</button>
+          </div>
+        </div>
+
+        <!-- Threshold Warning -->
+        <div id="tax-threshold-alert" class="tax-alert hidden"></div>
+
+        <!-- Real-Time Result Summary -->
+        <div class="tax-result-card">
+          <div class="tax-result-main">
+            <div class="tax-metric primary">
+              <span class="metric-label">退稅後實際到手價</span>
+              <strong id="res-final-jpy">¥50,000</strong>
+              <span id="res-final-hkd" class="metric-sub">≈ HK$2,423</span>
+            </div>
+            <div class="tax-metric success">
+              <span class="metric-label">實退金額（已扣晒手續費）</span>
+              <strong id="res-net-refund-jpy">¥5,000</strong>
+              <span id="res-net-refund-sub" class="metric-sub">實退率 10.00% · 省 HK$242</span>
+            </div>
+          </div>
+
+          <div class="tax-breakdown">
+            <div><span>現場先付含稅價（2026新制）</span><strong id="res-paid-jpy">¥55,000</strong></div>
+            <div><span>折後未稅原價</span><strong id="res-excl-jpy">¥50,000</strong></div>
+            <div><span>應退消費稅（扣費前）</span><strong id="res-gross-tax-jpy">¥5,000</strong></div>
+            <div><span>退稅手續費總計</span><strong id="res-fee-jpy" class="text-danger">¥0</strong></div>
+            <div id="row-hsbc-fee" class="hidden"><span>HSBC Red 外幣費 (+1.95%)</span><strong id="res-hsbc-fee" class="text-danger">+HK$0</strong></div>
+            <div id="row-hsbc-rebate" class="hidden"><span>HSBC Red 獎賞錢回贈 (0.4%)</span><strong id="res-hsbc-rebate" class="text-success">-HK$0</strong></div>
+          </div>
+        </div>
+
+        <!-- Optional Advanced Fine-Tune (collapsed by default so zero typing needed!) -->
+        <details class="takeout-steps">
+          <summary>⚙️ 進階自訂手續費／手動改匯率（一般唔使撳）</summary>
+          <div class="tax-controls-grid" style="margin-top:8px;">
+            <div>
+              <label class="field-label" for="tax-fee-mode">公司手續費計法</label>
+              <select id="tax-fee-mode" class="text-input">
+                <option value="excl_pct" selected>按未稅價 %</option>
+                <option value="incl_pct">按含稅價 %</option>
+                <option value="tax_pct">按應退稅額 %</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="tax-fee-pct">公司手續費（%）</label>
+              <input type="number" id="tax-fee-pct" class="text-input" min="0" max="100" step="0.05" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="tax-extra-pct">退款方式附加費（%）</label>
+              <input type="number" id="tax-extra-pct" class="text-input" min="0" max="100" step="0.1" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="tax-fixed-fee">額外定額費（¥）</label>
+              <input type="number" id="tax-fixed-fee" class="text-input" min="0" step="50" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="tax-coupon-pct">自訂優惠折扣（%）</label>
+              <input type="number" id="tax-coupon-pct" class="text-input" min="0" max="50" step="0.5" value="0" />
+            </div>
+            <div>
+              <label class="field-label" for="tax-fx-rate">手動改匯率（100¥ = HK$）</label>
+              <input type="number" id="tax-fx-rate" class="text-input" min="0.1" step="0.01" value="4.85" />
+            </div>
+          </div>
+        </details>
+
+        <details class="takeout-steps">
+          <summary>ℹ️ 2026年11月起日本免稅新制重點（2027年1月出發適用）</summary>
+          <ol>
+            <li>全面改為「<strong>先付含稅價，機場離境退稅</strong>」，同一店同日未稅滿 <strong>¥5,000</strong> 即可退稅（已取消消耗品密封袋及 50 萬上限）。</li>
+            <li>離境當日<strong>託運行李前</strong>，必須先到機場自動化機台（Kiosk）掃描護照完成海關確認。</li>
+            <li>不同百貨合作之退稅公司費率不同（例：大丸／銀座三越 Global Blue 約 2.3%、松屋銀座 J-TaxRefund 約含稅 2.15%、PIE VAT 約 2.5%、BicCamera/Donki 多為 0%），機場領現金或外幣退款會再另收附加費／匯差。</li>
+          </ol>
+        </details>
+      </div>
+      <div class="modal-footer">
+        <button type="button" id="btn-tax-reset" class="btn btn-ghost">重設為預設值</button>
+        <button class="btn btn-primary modal-close">關閉</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="./places-data.js"></script>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

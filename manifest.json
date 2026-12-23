@@ -1,0 +1,9 @@
+{
+  "name": "東京202701 旅遊打卡地圖",
+  "short_name": "東京202701",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#0f172a",
+  "description": "東京202701 互動旅遊打卡清單、Google Maps 地圖與日本退稅即時計算機"
+}
