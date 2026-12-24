@@ -10,7 +10,7 @@
   <title>東京202701</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗼</text></svg>" />
-  <link rel="stylesheet" href="./styles.css?v=20261223d" />
+  <link rel="stylesheet" href="./styles.css?v=20261224a" />
 </head>
 <body>
   <!-- Top Header -->
@@ -281,12 +281,13 @@
           </div>
         </div>
 
-        <!-- Payment Method: Cash vs HSBC Red Card -->
+        <!-- Payment Method: HSBC Debit vs Cash vs HSBC Red -->
         <div class="pay-method-row">
           <span class="field-label" style="margin:0;">💳 付款方式（俾錢嗰陣）：</span>
           <div id="tax-pay-method-group" class="coupon-chips">
-            <button type="button" class="chip-mini active" data-paymethod="cash">💵 日圓現金（0% 卡費）</button>
-            <button type="button" class="chip-mini" data-paymethod="hsbc_red">💳 HSBC Red 卡（+1.95% 外幣費・回贈 0.4%）</button>
+            <button type="button" class="chip-mini active" data-paymethod="hsbc_debit">💳 HSBC Debit（0%費・賺0.4%）</button>
+            <button type="button" class="chip-mini" data-paymethod="cash">💵 日圓現金（0%費）</button>
+            <button type="button" class="chip-mini" data-paymethod="hsbc_red">💳 HSBC Red（+1.95%費・0.4%）</button>
           </div>
         </div>
 
@@ -351,21 +352,21 @@
           </select>
         </div>
 
-        <!-- Step 2: Select Refund Payout Method (HSBC Red vs Airport Cash) -->
+        <!-- Step 2: Select Refund Payout Method (HSBC Debit vs HSBC Red vs Airport Cash) -->
         <div>
-          <label class="field-label">2️⃣ 揀選退稅收款方式（機場現金會自動加計處理費）</label>
+          <label class="field-label">2️⃣ 揀選退稅收款方式（自動計入額外手續費／匯差）</label>
           <div id="tax-payout-group" class="payout-chips">
-            <button type="button" class="payout-btn active" data-payout="card_jpy">
-              💳 退落 HSBC Red 卡（日圓）<small>退稅公司 +0% 額外費</small>
+            <button type="button" class="payout-btn active" data-payout="hsbc_debit_jpy">
+              💳 退落 HSBC Debit（直接退 JPY）<small>+0% 額外費・零轉換港幣匯差</small>
+            </button>
+            <button type="button" class="payout-btn" data-payout="hsbc_red_hkd">
+              💳 退落 HSBC Red（轉港幣入帳）<small>銀行自動轉港幣，估算 ~1.5% 匯差</small>
             </button>
             <button type="button" class="payout-btn" data-payout="airport_cash_pct">
               💵 機場現金退稅<small>+1.1% 現金附加費</small>
             </button>
             <button type="button" class="payout-btn" data-payout="airport_cash_500">
               💵 機場現金（定額）<small>+¥500 現金手續費</small>
-            </button>
-            <button type="button" class="payout-btn" data-payout="card_fx_spread">
-              🌐 退港幣／DCC 匯差<small>+3% 匯率損耗估算</small>
             </button>
           </div>
         </div>
@@ -404,7 +405,7 @@
             <div><span>應退消費稅（扣費前）</span><strong id="res-gross-tax-jpy">¥5,000</strong></div>
             <div><span>退稅手續費總計</span><strong id="res-fee-jpy" class="text-danger">¥0</strong></div>
             <div id="row-hsbc-fee" class="hidden"><span>HSBC Red 外幣費 (+1.95%)</span><strong id="res-hsbc-fee" class="text-danger">+HK$0</strong></div>
-            <div id="row-hsbc-rebate" class="hidden"><span>HSBC Red 獎賞錢回贈 (0.4%)</span><strong id="res-hsbc-rebate" class="text-success">-HK$0</strong></div>
+            <div id="row-hsbc-rebate" class="hidden"><span id="label-hsbc-rebate">HSBC Debit 現金回贈 (0.4%)</span><strong id="res-hsbc-rebate" class="text-success">-HK$0</strong></div>
           </div>
         </div>
 
@@ -462,7 +463,7 @@
   <!-- Toast Notification -->
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-  <script src="./places-data.js?v=20261223d"></script>
-  <script type="module" src="./app.js?v=20261223d"></script>
+  <script src="./places-data.js?v=20261224a"></script>
+  <script type="module" src="./app.js?v=20261224a"></script>
 </body>
 </html>

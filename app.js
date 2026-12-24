@@ -169,6 +169,7 @@ const els = {
   rowHsbcFee: document.getElementById('row-hsbc-fee'),
   resHsbcFee: document.getElementById('res-hsbc-fee'),
   rowHsbcRebate: document.getElementById('row-hsbc-rebate'),
+  labelHsbcRebate: document.getElementById('label-hsbc-rebate'),
   resHsbcRebate: document.getElementById('res-hsbc-rebate'),
   btnTaxReset: document.getElementById('btn-tax-reset'),
   toast: document.getElementById('toast'),
@@ -664,7 +665,7 @@ function applyPlaceHitToForm(hit, fallbackUrl = '') {
   els.addRegion.value = region;
   els.addCategory.value = category;
   els.addBuilding.value = building;
-  els.addUrl.value = hit.googleMapsURI || fallbackUrl || '';
+  els.addUrl.value = hit.googleMapsURI || fallbackUrl || els.addUrl.value || '';
 
   pendingAddMeta = {
     rating: hit.rating != null ? Number(hit.rating) : null,
@@ -809,7 +810,7 @@ async function handleSmartResolveInput() {
 
     setSmartStatus(`✅ 已從連結自動識別：區域「${region}」・類別「${category}」${building ? `・商場「${building}」` : ''}（確認無誤即可加入！）`);
   } else {
-    setSmartStatus('💡 靜態網頁未能直接展開 maps.app.goo.gl 短網址：請喺上面輸入店名（例如「藍瓶咖啡 青山店」）或貼完整 Google Maps 網址，即可自動識別分類！', 'warn');
+    setSmartStatus('💡 已幫你保留條導航連結喺下方！因 GitHub Pages 屬靜態網頁未能直接展開 maps.app.goo.gl，請喺上面改打店名（例：敘敘苑 銀座）再撳「🔍 識別」就會自動填晒區域同分類！', 'warn');
   }
 }
 
@@ -1236,14 +1237,14 @@ const TAX_COMPANY_PRESETS = {
 };
 
 const TAX_PAYOUT_PRESETS = {
-  card_jpy: { extraPct: 0, extraFixed: 0 },
-  airport_cash_pct: { extraPct: 1.1, extraFixed: 0 },
-  airport_cash_500: { extraPct: 0, extraFixed: 500 },
-  card_fx_spread: { extraPct: 3.0, extraFixed: 0 },
+  hsbc_debit_jpy: { extraPct: 0, extraFixed: 0, refundSpreadPct: 0 },
+  hsbc_red_hkd: { extraPct: 0, extraFixed: 0, refundSpreadPct: 1.5 }, // ~1.5% bank buy/sell FX spread when refunded to HKD credit card
+  airport_cash_pct: { extraPct: 1.1, extraFixed: 0, refundSpreadPct: 0 },
+  airport_cash_500: { extraPct: 0, extraFixed: 500, refundSpreadPct: 0 },
 };
 
-let activePayMethod = 'cash'; // 'cash' | 'hsbc_red'
-let activePayoutKey = 'card_jpy';
+let activePayMethod = 'hsbc_debit'; // 'hsbc_debit' | 'cash' | 'hsbc_red'
+let activePayoutKey = 'hsbc_debit_jpy';
 let fxState = loadJsonStorage(STORAGE_FX_KEY, {
   ratePer100: 4.85,
   fetchedAt: null,
@@ -1397,13 +1398,23 @@ function renderTaxCalculator() {
 
   const res = computeTaxScenario(amount, priceType, taxRate, couponPct, feeMode, feePct, extraPct, fixedFee);
 
-  // HSBC Red Card overseas physical store math:
-  // - Charges +1.95% FX fee on full upfront tax-inclusive spend (not refunded on tax return)
-  // - Earns 0.4% basic RewardCash on net spend
+  // Refund currency spread if refunded into HKD credit card (e.g. HSBC Red ~1.5% of the refunded tax amount)
+  const payoutCfg = TAX_PAYOUT_PRESETS[activePayoutKey] || TAX_PAYOUT_PRESETS.hsbc_debit_jpy;
+  const refundSpreadJpy = res.eligible && payoutCfg.refundSpreadPct
+    ? res.netRefund * (payoutCfg.refundSpreadPct / 100)
+    : 0;
+  const effectiveNetRefund = Math.max(0, res.netRefund - refundSpreadJpy);
+  const effectiveFinalJpy = res.inclPrice - effectiveNetRefund;
+
+  // Payment method fee & rebate:
+  // - HSBC Debit: 0% FX fee (deducted from JPY account), 0.4% cash rebate
+  // - Cash: 0% fee, 0% rebate
+  // - HSBC Red: +1.95% FX fee on full upfront tax-inclusive spend, 0.4% RewardCash on net spend
+  const isHsbcDebit = activePayMethod === 'hsbc_debit';
   const isHsbcRed = activePayMethod === 'hsbc_red';
   const hsbcFxFeeJpy = isHsbcRed ? res.inclPrice * 0.0195 : 0;
-  const hsbcRebateJpy = isHsbcRed ? res.finalPrice * 0.004 : 0;
-  const trueNetJpyEquiv = res.finalPrice + hsbcFxFeeJpy - hsbcRebateJpy;
+  const hsbcRebateJpy = (isHsbcDebit || isHsbcRed) ? effectiveFinalJpy * 0.004 : 0;
+  const trueNetJpyEquiv = effectiveFinalJpy + hsbcFxFeeJpy - hsbcRebateJpy;
 
   if (res.exclPrice > 0 && !res.eligible) {
     const gap = Math.ceil(5000 - res.exclPrice);
@@ -1413,34 +1424,45 @@ function renderTaxCalculator() {
     els.taxThresholdAlert.classList.add('hidden');
   }
 
-  els.resFinalJpy.textContent = fmtJpy(res.finalPrice);
-  els.resFinalHkd.textContent = isHsbcRed
-    ? `≈ ${fmtHkd(trueNetJpyEquiv, fxPer100)}（已計 HSBC Red +1.95% 費 − 0.4% 回贈）`
-    : `≈ ${fmtHkd(res.finalPrice, fxPer100)}（日圓現金價）`;
+  els.resFinalJpy.textContent = fmtJpy(effectiveFinalJpy);
+  if (isHsbcDebit) {
+    els.resFinalHkd.textContent = `≈ ${fmtHkd(trueNetJpyEquiv, fxPer100)}（HSBC Debit 0%費 − 0.4%現金回贈）`;
+  } else if (isHsbcRed) {
+    els.resFinalHkd.textContent = `≈ ${fmtHkd(trueNetJpyEquiv, fxPer100)}（HSBC Red +1.95%費 − 0.4%回贈）`;
+  } else {
+    els.resFinalHkd.textContent = `≈ ${fmtHkd(effectiveFinalJpy, fxPer100)}（日圓現金價）`;
+  }
 
-  els.resNetRefundJpy.textContent = fmtJpy(res.netRefund);
+  const effectiveRefundRate = res.exclPrice > 0 ? (effectiveNetRefund / res.exclPrice) * 100 : 0;
+  els.resNetRefundJpy.textContent = fmtJpy(effectiveNetRefund);
   els.resNetRefundSub.textContent = res.eligible
-    ? `實退未稅價 ${res.effectiveRefundRate.toFixed(2)}% · 省 ${fmtHkd(res.netRefund, fxPer100)}`
+    ? `實退未稅價 ${effectiveRefundRate.toFixed(2)}% · 省 ${fmtHkd(effectiveNetRefund, fxPer100)}${refundSpreadJpy > 0 ? '（已扣轉港幣匯差）' : ''}`
     : '未達 ¥5,000 免稅門檻（不退稅）';
 
+  const totalFeeDisplay = res.fee + refundSpreadJpy;
   els.resPaidJpy.textContent = `${fmtJpy(res.inclPrice)} (${fmtHkd(res.inclPrice, fxPer100)})`;
   els.resExclJpy.textContent = fmtJpy(res.exclPrice);
   els.resGrossTaxJpy.textContent = fmtJpy(res.grossTax);
-  els.resFeeJpy.textContent = res.fee > 0
-    ? `-${fmtJpy(res.fee)} (${fmtHkd(res.fee, fxPer100)})`
+  els.resFeeJpy.textContent = totalFeeDisplay > 0
+    ? `-${fmtJpy(totalFeeDisplay)} (${fmtHkd(totalFeeDisplay, fxPer100)})`
     : '¥0（免手續費）';
 
   els.rowHsbcFee.classList.toggle('hidden', !isHsbcRed);
-  els.rowHsbcRebate.classList.toggle('hidden', !isHsbcRed);
+  els.rowHsbcRebate.classList.toggle('hidden', !(isHsbcDebit || isHsbcRed));
   if (isHsbcRed) {
     els.resHsbcFee.textContent = `+${fmtHkd(hsbcFxFeeJpy, fxPer100)} (${fmtJpy(hsbcFxFeeJpy)})`;
+  }
+  if (isHsbcDebit || isHsbcRed) {
+    if (els.labelHsbcRebate) {
+      els.labelHsbcRebate.textContent = isHsbcDebit ? 'HSBC Debit 現金回贈 (0.4%)' : 'HSBC Red 獎賞錢回贈 (0.4%)';
+    }
     els.resHsbcRebate.textContent = `-${fmtHkd(hsbcRebateJpy, fxPer100)} (${fmtJpy(hsbcRebateJpy)})`;
   }
 }
 
 function applyCompanyAndPayout() {
   const company = TAX_COMPANY_PRESETS[els.taxCompanySelect.value] || TAX_COMPANY_PRESETS.zero;
-  const payout = TAX_PAYOUT_PRESETS[activePayoutKey] || TAX_PAYOUT_PRESETS.card_jpy;
+  const payout = TAX_PAYOUT_PRESETS[activePayoutKey] || TAX_PAYOUT_PRESETS.hsbc_debit_jpy;
 
   els.taxFeeMode.value = company.feeMode;
   els.taxFeePct.value = String(company.feePct);
@@ -1739,10 +1761,10 @@ function bindEvents() {
     els.taxPriceType.value = 'inclusive';
     els.taxRate.value = '10';
     els.taxCompanySelect.value = 'zero';
-    activePayMethod = 'cash';
-    activePayoutKey = 'card_jpy';
+    activePayMethod = 'hsbc_debit';
+    activePayoutKey = 'hsbc_debit_jpy';
     els.taxCouponPct.value = '0';
-    els.taxPayMethodGroup.querySelectorAll('.chip-mini').forEach((b) => b.classList.toggle('active', b.dataset.paymethod === 'cash'));
+    els.taxPayMethodGroup.querySelectorAll('.chip-mini').forEach((b) => b.classList.toggle('active', b.dataset.paymethod === 'hsbc_debit'));
     els.taxCouponGroup.querySelectorAll('.chip-mini').forEach((b) => b.classList.toggle('active', b.dataset.coupon === '0'));
     fxState.isManual = false;
     applyCompanyAndPayout();
